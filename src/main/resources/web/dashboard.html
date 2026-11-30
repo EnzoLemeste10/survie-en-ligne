@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Survie en ligne — Dashboard Serveur Minecraft</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-alt: #1e2530;
+      --border: #2c3543;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --accent-soft: rgba(63, 185, 80, 0.16);
+      --blue: #58a6ff;
+      --warn: #d29922;
+      --danger: #f85149;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px var(--accent-soft);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #273140;
+      border-color: #445368;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #08130a;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #4cc95e;
+    }
+
+    button.danger {
+      color: #ff9490;
+      border-color: rgba(248, 81, 73, 0.4);
+    }
+
+    button.danger:hover {
+      background: rgba(248, 81, 73, 0.18);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    canvas {
+      width: 100%;
+      border-radius: 10px;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .map-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #world-map {
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      image-rendering: pixelated;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .console-box {
+      background: #0a0e14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 260px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .log-INFO { color: #79c0ff; }
+    .log-WARN { color: #e3b341; }
+    .log-ERROR { color: #ff7b72; }
+    .log-CHAT { color: #7ee787; }
+
+    .cmd-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .cmd-form input {
+      flex: 1;
+      background: #0a0e14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+    }
+
+    .cmd-form input:focus {
+      outline: 2px solid var(--blue);
+      border-color: transparent;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 16px 6px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="brand">
+        <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Survie en ligne</h1>
+          <p id="server-meta">Minecraft 1.20.4 • Pur Java 21 • Port 25565</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="sendQuickCommand('time day')">Jour</button>
+        <button type="button" onclick="sendQuickCommand('time night')">Nuit</button>
+        <button type="button" onclick="sendQuickCommand('save')">Sauvegarder</button>
+        <button type="button" class="primary" onclick="refreshMap()">Actualiser carte</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Métriques du serveur">
+      <article class="card">
+        <div class="card-title"><span>Performance</span><span id="mspt-badge">0.0 ms/tick</span></div>
+        <div class="kpi-value" id="tps-val">20.00 TPS</div>
+        <div class="kpi-sub" id="uptime-val">En ligne depuis 0s</div>
+      </article>
+      <article class="card">
+        <div class="card-title"><span>Joueurs connectés</span><span id="packets-badge">0 paquets</span></div>
+        <div class="kpi-value" id="players-val">0 / 20</div>
+        <div class="kpi-sub">Protocole 765 (Java 1.20.4)</div>
+      </article>
+      <article class="card">
+        <div class="card-title"><span>Mémoire JVM</span><span id="mem-pct">0%</span></div>
+        <div class="kpi-value" id="mem-val">0 Mo</div>
+        <div class="kpi-sub" id="mem-max">Max : 0 Mo</div>
+      </article>
+      <article class="card">
+        <div class="card-title"><span>Monde Survie</span><span id="time-phase">Jour</span></div>
+        <div class="kpi-value" id="chunks-val">0 chunks</div>
+        <div class="kpi-sub" id="seed-val">Graine : —</div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-title"><span>Historique TPS (60s)</span><span>Cible : 20.0 TPS</span></div>
+        <canvas id="tps-chart" width="620" height="240"></canvas>
+      </article>
+
+      <article class="card">
+        <div class="card-title"><span>Carte 2D autour du Spawn</span><span id="map-info">96×96 blocs</span></div>
+        <div class="map-wrap">
+          <canvas id="world-map" width="288" height="288"></canvas>
+          <div class="legend">
+            <span><i class="swatch" style="background:#4ea846"></i>Herbe</span>
+            <span><i class="swatch" style="background:#2d7d32"></i>Arbres</span>
+            <span><i class="swatch" style="background:#dfd096"></i>Sable</span>
+            <span><i class="swatch" style="background:#2e78c7"></i>Eau</span>
+            <span><i class="swatch" style="background:#686d75"></i>Constructions</span>
+            <span><i class="swatch" style="background:#ff4d4f"></i>Joueurs</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <div class="card-title"><span>Joueurs en ligne</span><span id="player-table-count">0</span></div>
+        <div id="players-container">
+          <p class="empty-state">Aucun joueur connecté pour le moment. Connectez-vous sur localhost:25565 !</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-title"><span>Console en direct</span><span>Commandes serveur</span></div>
+        <div class="console-box" id="console-box" aria-live="polite"></div>
+        <form class="cmd-form" id="cmd-form">
+          <input type="text" id="cmd-input" placeholder="Ex : /say Bienvenue ! ou /tps ou /time day" autocomplete="off" />
+          <button type="submit" class="primary">Exécuter</button>
+        </form>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    let lastMapData = null;
+
+    function formatUptime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}h ${m}m ${s}s`;
+      if (m > 0) return `${m}m ${s}s`;
+      return `${s}s`;
+    }
+
+    function formatMinecraftTime(ticks) {
+      const totalHours = ((ticks / 1000) + 6) % 24;
+      const h = Math.floor(totalHours);
+      const m = Math.floor((totalHours - h) * 60);
+      const phase = (ticks >= 12500 && ticks < 23500) ? 'Nuit' : 'Jour';
+      return `${phase} (${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')})`;
+    }
+
+    function drawTpsChart(history) {
+      const canvas = document.getElementById('tps-chart');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#242c38';
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 4; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      if (!history || history.length === 0) {
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '13px sans-serif';
+        ctx.fillText('Collecte des métriques en cours...', 20, h / 2);
+        return;
+      }
+
+      const points = history.slice(-60);
+      const stepX = points.length > 1 ? w / (points.length - 1) : w;
+
+      ctx.beginPath();
+      points.forEach((p, idx) => {
+        const x = idx * stepX;
+        const clamped = Math.max(0, Math.min(20, p.tps));
+        const y = h - 18 - (clamped / 20) * (h - 36);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#3fb950';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.lineTo((points.length - 1) * stepX, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(63, 185, 80, 0.14)';
+      ctx.fill();
+    }
+
+    function renderPlayers(players) {
+      const container = document.getElementById('players-container');
+      document.getElementById('player-table-count').textContent = String(players.length);
+      container.replaceChildren();
+
+      if (players.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'empty-state';
+        p.textContent = 'Aucun joueur connecté pour le moment.';
+        container.appendChild(p);
+        return;
+      }
+
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['Pseudo', 'Mode', 'Position', 'Ping', 'Action'].forEach(label => {
+        const th = document.createElement('th');
+        th.textContent = label;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      players.forEach(pl => {
+        const tr = document.createElement('tr');
+
+        const tdName = document.createElement('td');
+        tdName.textContent = pl.name;
+        tr.appendChild(tdName);
+
+        const tdMode = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = pl.gameMode;
+        tdMode.appendChild(badge);
+        tr.appendChild(tdMode);
+
+        const tdPos = document.createElement('td');
+        tdPos.textContent = `${Math.round(pl.x)}, ${Math.round(pl.y)}, ${Math.round(pl.z)}`;
+        tr.appendChild(tdPos);
+
+        const tdPing = document.createElement('td');
+        tdPing.textContent = `${pl.pingMs} ms`;
+        tr.appendChild(tdPing);
+
+        const tdAction = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'danger';
+        btn.textContent = 'Kick';
+        btn.addEventListener('click', () => sendQuickCommand(`kick ${pl.name} Expulsé depuis le dashboard`));
+        tdAction.appendChild(btn);
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.appendChild(table);
+    }
+
+    function drawMap(players) {
+      if (!lastMapData) return;
+      const canvas = document.getElementById('world-map');
+      const ctx = canvas.getContext('2d');
+      const size = lastMapData.size;
+      const scale = canvas.width / size;
+      const colors = lastMapData.colors;
+
+      for (let z = 0; z < size; z++) {
+        for (let x = 0; x < size; x++) {
+          ctx.fillStyle = colors[z * size + x];
+          ctx.fillRect(x * scale, z * scale, scale, scale);
+        }
+      }
+
+      // Croix au spawn
+      const spawnPx = (lastMapData.spawnX - lastMapData.originX) * scale;
+      const spawnPz = (lastMapData.spawnZ - lastMapData.originZ) * scale;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(spawnPx - 5, spawnPz);
+      ctx.lineTo(spawnPx + 5, spawnPz);
+      ctx.moveTo(spawnPx, spawnPz - 5);
+      ctx.lineTo(spawnPx, spawnPz + 5);
+      ctx.stroke();
+
+      // Marqueurs joueurs
+      if (players) {
+        players.forEach(pl => {
+          const px = (pl.x - lastMapData.originX) * scale;
+          const pz = (pl.z - lastMapData.originZ) * scale;
+          if (px >= 0 && px <= canvas.width && pz >= 0 && pz <= canvas.height) {
+            ctx.fillStyle = '#ff4d4f';
+            ctx.beginPath();
+            ctx.arc(px, pz, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText(pl.name, px + 6, pz + 4);
+          }
+        });
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+
+        document.getElementById('server-meta').textContent =
+          `Minecraft ${data.version} • Pur Java 21 • Port ${data.minecraftPort} • ${data.worldType}`;
+        document.getElementById('tps-val').textContent = `${data.tps.toFixed(2)} TPS`;
+        document.getElementById('mspt-badge').textContent = `${data.mspt.toFixed(2)} ms/tick`;
+        document.getElementById('uptime-val').textContent = `En ligne depuis ${formatUptime(data.uptimeSeconds)}`;
+        document.getElementById('players-val').textContent = `${data.onlinePlayers} / ${data.maxPlayers}`;
+        document.getElementById('packets-badge').textContent = `${data.packetsIn + data.packetsOut} paquets`;
+
+        const memPct = data.maxMemoryMb > 0 ? Math.round((data.usedMemoryMb / data.maxMemoryMb) * 100) : 0;
+        document.getElementById('mem-val').textContent = `${data.usedMemoryMb} Mo`;
+        document.getElementById('mem-max').textContent = `Max : ${data.maxMemoryMb} Mo`;
+        document.getElementById('mem-pct').textContent = `${memPct}%`;
+
+        document.getElementById('chunks-val').textContent = `${data.loadedChunks} chunks`;
+        document.getElementById('seed-val').textContent = `Graine : ${data.seed}`;
+        document.getElementById('time-phase').textContent = formatMinecraftTime(data.timeOfDay);
+
+        drawTpsChart(data.tpsHistory);
+        renderPlayers(data.players);
+        drawMap(data.players);
+      } catch (err) {
+        document.getElementById('status-dot').style.background = '#f85149';
+      }
+    }
+
+    async function refreshLogs() {
+      try {
+        const res = await fetch('/api/logs');
+        const logs = await res.json();
+        const box = document.getElementById('console-box');
+        const wasAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+        box.replaceChildren();
+        logs.forEach(entry => {
+          const div = document.createElement('div');
+          div.className = `log-line log-${entry.level}`;
+          div.textContent = `[${entry.time} ${entry.level}] ${entry.message}`;
+          box.appendChild(div);
+        });
+        if (wasAtBottom) {
+          box.scrollTop = box.scrollHeight;
+        }
+      } catch (_) {}
+    }
+
+    async function refreshMap() {
+      try {
+        const res = await fetch('/api/world/map');
+        lastMapData = await res.json();
+        document.getElementById('map-info').textContent = `${lastMapData.size}×${lastMapData.size} blocs`;
+        drawMap([]);
+      } catch (_) {}
+    }
+
+    async function sendQuickCommand(cmd) {
+      await fetch('/api/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: cmd })
+      });
+      await Promise.all([refreshStatus(), refreshLogs()]);
+    }
+
+    document.getElementById('cmd-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('cmd-input');
+      const cmd = input.value.trim();
+      if (!cmd) return;
+      input.value = '';
+      await sendQuickCommand(cmd);
+    });
+
+    refreshMap().then(refreshStatus);
+    refreshLogs();
+    setInterval(refreshStatus, 1500);
+    setInterval(refreshLogs, 1500);
+    setInterval(refreshMap, 8000);
+  </script>
+</body>
+</html>

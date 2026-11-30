@@ -1,0 +1,18 @@
+# Fichiers compilés
+build/
+target/
+out/
+*.class
+*.jar
+
+# Données générées à l'exécution
+world/
+server.properties
+*.log
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
